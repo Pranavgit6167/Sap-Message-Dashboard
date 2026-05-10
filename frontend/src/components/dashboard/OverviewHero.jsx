@@ -1,44 +1,136 @@
-import { Activity, CheckCircle2, CircleX, LoaderCircle } from 'lucide-react'
+import { Activity, CheckCircle2, CircleX, LoaderCircle, TrendingUp } from 'lucide-react'
+import { motion } from 'framer-motion'
 import StatCard from '../common/StatCard.jsx'
 import Panel from '../common/Panel.jsx'
-import { formatDateTime } from '../../lib/formatters.js'
+import { formatDateTime, formatRelativeTime } from '../../lib/formatters.js'
 
 export default function OverviewHero({ dashboard }) {
+  const total = dashboard?.total || 0
+  const success = dashboard?.success || 0
+  const failed = dashboard?.failed || 0
+  const running = dashboard?.running || 0
+  const failedRate = total > 0 ? ((failed / total) * 100).toFixed(1) : 0
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <Panel
         eyebrow="Tenant Health"
-        title="Production-style observability for SAP message processing"
-        description="Fast incident triage, cache-aware drilldowns, and realtime visibility into new messages, failures, and integration flow behavior."
+        title="Production observability for SAP Integration Suite"
+        description="Fast incident triage, drilldown-ready details, and realtime visibility into message flows, failures, and execution behavior."
       >
-        <div className="grid gap-4 xl:grid-cols-[1.3fr_0.7fr]">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <StatCard title="Total Logs" value={dashboard?.total || 0} icon={Activity} tone="cyan" />
-            <StatCard title="Successful" value={dashboard?.success || 0} icon={CheckCircle2} tone="emerald" />
-            <StatCard title="Failed" value={dashboard?.failed || 0} icon={CircleX} tone="rose" />
-            <StatCard title="Running" value={dashboard?.running || 0} icon={LoaderCircle} tone="amber" />
+        <div className="grid gap-5 xl:grid-cols-[1.4fr_0.6fr]">
+          {/* Stat cards */}
+          <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
+            <StatCard
+              title="Total Logs"
+              value={total.toLocaleString()}
+              caption="All processed messages"
+              icon={Activity}
+              tone="cyan"
+            />
+            <StatCard
+              title="Successful"
+              value={success.toLocaleString()}
+              caption={total > 0 ? `${((success / total) * 100).toFixed(1)}% success rate` : ''}
+              icon={CheckCircle2}
+              tone="emerald"
+            />
+            <StatCard
+              title="Failed"
+              value={failed.toLocaleString()}
+              caption={total > 0 ? `${failedRate}% failure rate` : ''}
+              icon={CircleX}
+              tone="rose"
+            />
+            <StatCard
+              title="Running"
+              value={running.toLocaleString()}
+              caption="In-flight messages"
+              icon={LoaderCircle}
+              tone="amber"
+            />
           </div>
-          <div className="chart-card rounded-[24px] p-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-slate-400">Live Snapshot</p>
-            <div className="mt-5 space-y-4">
-              <div>
-                <div className="text-sm text-slate-400">Latest message</div>
-                <div className="mt-1 break-all text-sm font-semibold text-white">
-                  {dashboard?.latestMessage?.messageGuid || 'No messages available'}
+
+          {/* Live Snapshot */}
+          <motion.div
+            initial={{ opacity: 0, x: 10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.4, delay: 0.15 }}
+            className="chart-card rounded-[22px] p-5"
+          >
+            <div className="flex items-center gap-2 mb-4">
+              <TrendingUp size={14} className="text-cyan-400" />
+              <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-slate-400">
+                Live Snapshot
+              </p>
+              <div
+                className="ml-auto h-2 w-2 rounded-full"
+                style={{
+                  background: '#22d3ee',
+                  boxShadow: '0 0 8px rgba(34,211,238,0.8)',
+                  animation: 'pulseGlow 2.5s ease-in-out infinite',
+                }}
+              />
+            </div>
+
+            <div className="space-y-4">
+              <div
+                className="rounded-[16px] p-3.5"
+                style={{
+                  background: 'rgba(5, 10, 22, 0.70)',
+                  border: '1px solid rgba(51, 65, 85, 0.35)',
+                }}
+              >
+                <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-600">
+                  Latest Message
+                </div>
+                <div
+                  className="mt-1.5 break-all text-[12px] font-semibold leading-relaxed text-white"
+                  style={{ fontFamily: "'JetBrains Mono', ui-monospace, monospace" }}
+                >
+                  {dashboard?.latestMessage?.messageGuid || (
+                    <span className="text-slate-600 italic font-normal">No messages available</span>
+                  )}
                 </div>
               </div>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
-                  <div className="text-xs uppercase tracking-[0.22em] text-slate-500">Last Sync</div>
-                  <div className="mt-2 text-sm font-medium text-white">{formatDateTime(dashboard?.sync?.lastSuccessAt)}</div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div
+                  className="rounded-[14px] p-3"
+                  style={{
+                    background: 'rgba(5, 10, 22, 0.70)',
+                    border: '1px solid rgba(51, 65, 85, 0.35)',
+                  }}
+                >
+                  <div className="text-[10px] uppercase tracking-[0.20em] text-slate-600">
+                    Last Sync
+                  </div>
+                  <div className="mt-1 text-[12px] font-semibold text-white">
+                    {formatRelativeTime(dashboard?.sync?.lastSuccessAt)}
+                  </div>
                 </div>
-                <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
-                  <div className="text-xs uppercase tracking-[0.22em] text-slate-500">Failure Rate</div>
-                  <div className="mt-2 text-sm font-medium text-white">{dashboard?.tenantHealth?.failedRate || 0}%</div>
+                <div
+                  className="rounded-[14px] p-3"
+                  style={{
+                    background: failed > 0 ? 'rgba(244,63,94,0.07)' : 'rgba(5, 10, 22, 0.70)',
+                    border: failed > 0
+                      ? '1px solid rgba(244,63,94,0.20)'
+                      : '1px solid rgba(51, 65, 85, 0.35)',
+                  }}
+                >
+                  <div className="text-[10px] uppercase tracking-[0.20em] text-slate-600">
+                    Failure Rate
+                  </div>
+                  <div
+                    className="mt-1 text-[12px] font-semibold"
+                    style={{ color: failed > 0 ? '#fda4af' : '#6ee7b7' }}
+                  >
+                    {failedRate}%
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
       </Panel>
     </div>
